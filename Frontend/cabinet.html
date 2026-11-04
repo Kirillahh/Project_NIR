@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Личный кабинет</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body class="top">
+  <main class="card wide">
+    <header class="topbar">
+      <div>
+        <h1>Личный кабинет</h1>
+        <p id="user-info" class="muted">Загрузка…</p>
+      </div>
+      <button id="logout" type="button" class="secondary">Выйти</button>
+    </header>
+
+    <form id="create-form" class="create">
+      <input id="new-title" type="text" placeholder="Название нового опроса" required maxlength="200">
+      <label class="check"><input id="new-is-test" type="checkbox"> Тест</label>
+      <button type="submit">Создать</button>
+    </form>
+    <p id="message" class="message" role="alert"></p>
+
+    <section id="survey-list" aria-live="polite"></section>
+  </main>
+
+  <script src="js/api.js"></script>
+  <script src="js/cabinet.js"></script>
+</body>
+</html>

@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Регистрация</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <main class="card">
+    <h1>Регистрация</h1>
+    <form id="register-form">
+      <label for="email">Почта</label>
+      <input id="email" type="email" required autocomplete="email">
+
+      <label for="password">Пароль (минимум 8 символов)</label>
+      <input id="password" type="password" required minlength="8" autocomplete="new-password">
+
+      <p id="message" class="message" role="alert"></p>
+      <button type="submit">Зарегистрироваться</button>
+    </form>
+    <p class="hint">Уже есть аккаунт? <a href="login.html">Войти</a></p>
+  </main>
+
+  <script src="js/api.js"></script>
+  <script src="js/register.js"></script>
+</body>
+</html> 

@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Вход</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <main class="card">
+    <h1>Вход</h1>
+    <form id="login-form">
+      <label for="email">Почта</label>
+      <input id="email" type="email" required autocomplete="email">
+
+      <label for="password">Пароль</label>
+      <input id="password" type="password" required autocomplete="current-password">
+
+      <p id="message" class="message" role="alert"></p>
+      <button type="submit">Войти</button>
+    </form>
+    <p class="hint">Нет аккаунта? <a href="register.html">Зарегистрироваться</a></p>
+  </main>
+
+  <script src="js/api.js"></script>
+  <script src="js/login.js"></script>
+</body>
+</html>
