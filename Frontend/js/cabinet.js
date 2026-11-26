@@ -8,19 +8,26 @@ function goToLogin() {
   window.location.href = "login.html";
 }
 
-function el(tag, className, text) {
-  const node = document.createElement(tag);
-  if (className) {
-    node.className = className;
-  }
-  if (text !== undefined) {
-    node.textContent = text;
-  }
-  return node;
-}
+
 
 function formatDate(isoString) {
   return new Date(isoString + "Z").toLocaleDateString("ru-RU");
+}
+function surveyLink(survey) {
+  return new URL("take.html?id=" + survey.id, window.location.href).href;
+}
+
+async function copyLink(survey, button) {
+  const link = surveyLink(survey);
+  try {
+    await navigator.clipboard.writeText(link);
+    button.textContent = "Скопировано";
+    setTimeout(() => {
+      button.textContent = "Копировать ссылку";
+    }, 1500);
+  } catch (error) {
+    prompt("Скопируйте ссылку", link);
+  }
 }
 
 async function runAction(makeRequest) {
@@ -113,6 +120,12 @@ function createSurveyItem(survey) {
   renameBtn.addEventListener("click", () => renameSurvey(survey));
 
   actions.append(publishBtn, renameBtn, deleteBtn);
+    if (survey.is_published) {
+    const linkBtn = el("button", "secondary", "Копировать ссылку");
+    linkBtn.type = "button";
+    linkBtn.addEventListener("click", () => copyLink(survey, linkBtn));
+    actions.appendChild(linkBtn);
+  }
   item.appendChild(actions);
   return item;
 }

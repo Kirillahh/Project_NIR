@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Прохождение опроса</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body class="top">
+  <main class="card wide">
+    <h1 id="title">Загрузка…</h1>
+    <p id="description" class="muted"></p>
+
+    <form id="take-form" hidden>
+      <label for="respondent-name">Ваше имя (необязательно)</label>
+      <input id="respondent-name" type="text" maxlength="100" autocomplete="name">
+
+      <div id="questions"></div>
+
+      <p id="message" class="message" role="alert"></p>
+      <button id="submit-btn" type="submit">Отправить ответы</button>
+    </form>
+
+    <section id="result" hidden></section>
+  </main>
+
+  <script src="js/api.js"></script>
+  <script src="js/take.js"></script>
+</body>
+</html>

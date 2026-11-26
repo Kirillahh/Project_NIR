@@ -77,3 +77,29 @@ button.danger:hover { background: #f9d6d2; }
 .badge.published { background: #e3f6e8; color: #1e7a3a; }
 .actions { display: flex; gap: 0.5rem; margin-top: 0.75rem; flex-wrap: wrap; }
 .empty { text-align: center; color: #6b7280; padding: 2rem 0 1rem; }
+
+.question { border: 1px solid #e1e4e8; border-radius: 10px; padding: 1rem; margin-top: 1rem; }
+.question h3 { margin: 0 0 0.25rem; font-size: 1.05rem; }
+.question .muted { margin-bottom: 0.5rem; }
+.required { color: #c0392b; }
+
+.option {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin: 0.4rem 0 0;
+  padding: 0.55rem 0.75rem;
+  border: 1px solid #e1e4e8;
+  border-radius: 8px;
+  font-size: 1rem;
+  cursor: pointer;
+}
+.option:hover { background: #f6f8fa; }
+.option input { width: auto; margin: 0; }
+
+.result-score { font-size: 2.2rem; font-weight: 600; margin: 0.5rem 0 0; }
+.result-list { margin-top: 1rem; }
+.result-row { display: flex; justify-content: space-between; gap: 1rem; padding: 0.6rem 0; border-top: 1px solid #eef0f2; }
+.result-row .ok { color: #1e7a3a; }
+.result-row .part { color: #b7791f; }
+.result-row .bad { color: #b42318; }
