@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Конструктор опроса</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body class="top">
+  <main class="card wide">
+    <header class="topbar">
+      <div>
+        <h1>Конструктор</h1>
+        <p class="muted">Новый опрос сохранится как черновик</p>
+      </div>
+      <button id="back" type="button" class="secondary">← В кабинет</button>
+    </header>
+
+    <label for="survey-title">Название опроса</label>
+    <input id="survey-title" type="text" maxlength="200">
+
+    <label for="survey-description">Описание (необязательно)</label>
+    <textarea id="survey-description" rows="2" maxlength="1000"></textarea>
+
+    <label class="check spaced">
+      <input id="survey-is-test" type="checkbox"> Это тест (с правильными ответами и баллами)
+    </label>
+
+    <div id="questions"></div>
+
+    <button id="add-question" type="button" class="secondary">+ Добавить вопрос</button>
+    <p id="message" class="message" role="alert"></p>
+    <button id="save" type="button">Сохранить опрос</button>
+  </main>
+
+  <script src="js/api.js"></script>
+  <script src="js/builder.js"></script>
+</body>
+</html>

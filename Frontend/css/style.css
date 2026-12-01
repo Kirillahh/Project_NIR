@@ -103,3 +103,28 @@ button.danger:hover { background: #f9d6d2; }
 .result-row .ok { color: #1e7a3a; }
 .result-row .part { color: #b7791f; }
 .result-row .bad { color: #b42318; }
+select, textarea {
+  width: 100%;
+  padding: 0.6rem;
+  border: 1px solid #c8ccd2;
+  border-radius: 8px;
+  font-size: 1rem;
+  font-family: inherit;
+  background: #fff;
+}
+textarea { resize: vertical; }
+
+.btn-small { width: auto; margin-top: 0; padding: 0.4rem 0.8rem; font-size: 0.9rem; }
+.add-option { margin-top: 0.6rem; }
+.topbar-actions { display: flex; gap: 0.5rem; }
+.check.spaced { margin-top: 1rem; }
+
+.q-head { display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
+.q-head h3 { margin: 0; }
+.q-settings { display: flex; gap: 1.5rem; align-items: flex-end; flex-wrap: wrap; margin-top: 0.5rem; }
+.q-settings input[type="number"] { width: 110px; }
+
+.opt-row { display: flex; align-items: center; gap: 0.5rem; margin-top: 0.4rem; }
+.opt-row input[type="text"] { flex: 1; width: auto; }
+.opt-row input[type="radio"],
+.opt-row input[type="checkbox"] { width: auto; margin: 0; }

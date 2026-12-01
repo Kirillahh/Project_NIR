@@ -199,6 +199,9 @@ createForm.addEventListener("submit", async (event) => {
 });
 
 document.getElementById("logout").addEventListener("click", goToLogin);
+document.getElementById("open-builder").addEventListener("click", () => {
+  window.location.href = "builder.html";
+});
 
 async function init() {
   if (!getToken()) {
