@@ -35,6 +35,10 @@ function newQuestion() {
     options: [newOption(), newOption()],
   };
 }
+function moveItem(array, from, to) {
+  const [item] = array.splice(from, 1);
+  array.splice(to, 0, item);
+}
 
 function field(labelText, control) {
   const label = el("label", "field", labelText);
@@ -65,6 +69,9 @@ function changeType(q, type) {
 
 function renderOption(q, o, i, isTest) {
   const row = el("div", "opt-row");
+  const handle = el("span", "drag-handle opt-handle", "⋮⋮");
+  handle.title = "Перетащите, чтобы изменить порядок";
+  row.appendChild(handle);
 
   if (isTest) {
     const mark = document.createElement("input");
@@ -115,7 +122,12 @@ function renderQuestion(q, index) {
   const block = el("div", "question");
 
   const head = el("div", "q-head");
-  head.appendChild(el("h3", "", "Вопрос " + (index + 1)));
+  const handle = el("span", "drag-handle q-handle", "⋮⋮");
+  handle.title = "Перетащите, чтобы изменить порядок";
+  const title = el("div", "q-title");
+  title.appendChild(handle);
+  title.appendChild(el("h3", "", "Вопрос " + (index + 1)));
+  head.appendChild(title);
   const removeBtn = el("button", "danger btn-small", "Удалить вопрос");
   removeBtn.type = "button";
   removeBtn.addEventListener("click", () => {
@@ -185,9 +197,22 @@ function renderQuestion(q, index) {
     block.appendChild(
       el("p", "muted", isTest ? "Варианты ответа (отметьте правильные)" : "Варианты ответа")
     );
+        const list = el("div", "options-list");
     q.options.forEach((o, i) => {
-      block.appendChild(renderOption(q, o, i, isTest));
+      list.appendChild(renderOption(q, o, i, isTest));
     });
+    Sortable.create(list, {
+      animation: 150,
+      handle: ".opt-handle",
+      onEnd: (evt) => {
+        if (evt.oldIndex === evt.newIndex) {
+          return;
+        }
+        moveItem(q.options, evt.oldIndex, evt.newIndex);
+        render();
+      },
+    });
+    block.appendChild(list);
     if (q.options.length < MAX_OPTIONS) {
       const addOpt = el("button", "secondary btn-small add-option", "+ Вариант");
       addOpt.type = "button";
@@ -325,6 +350,19 @@ testBox.addEventListener("change", render);
 
 document.getElementById("back").addEventListener("click", () => {
   window.location.href = "cabinet.html";
+});
+
+Sortable.create(questionsBox, {
+  animation: 150,
+  handle: ".q-handle",
+  draggable: ".question",
+  onEnd: (evt) => {
+    if (evt.oldIndex === evt.newIndex) {
+      return;
+    }
+    moveItem(questions, evt.oldIndex, evt.newIndex);
+    render();
+  },
 });
 
 if (!getToken()) {
