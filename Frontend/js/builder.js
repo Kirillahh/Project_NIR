@@ -1,7 +1,16 @@
+const params = new URLSearchParams(window.location.search);
+const editId = params.has("id") ? Number(params.get("id")) : null;
+
+const pageTitle = document.getElementById("page-title");
+const pageSubtitle = document.getElementById("page-subtitle");
+const builderBody = document.getElementById("builder-body");
+const banner = document.getElementById("lock-banner");
+const fieldset = document.getElementById("questions-fieldset");
 const titleInput = document.getElementById("survey-title");
 const descInput = document.getElementById("survey-description");
 const testBox = document.getElementById("survey-is-test");
 const questionsBox = document.getElementById("questions");
+const addQuestionBtn = document.getElementById("add-question");
 const message = document.getElementById("message");
 const saveBtn = document.getElementById("save");
 
@@ -14,10 +23,20 @@ const TYPE_LABELS = {
 
 const questions = [];
 let nextUid = 1;
+let locked = false;
+let loaded = null;
+let dirty = false;
 
 function goToLogin() {
+  dirty = false;
   clearToken();
   window.location.href = "login.html";
+}
+
+function showFatal(text) {
+  pageTitle.textContent = text;
+  pageSubtitle.textContent = "";
+  builderBody.hidden = true;
 }
 
 function newOption() {
@@ -27,6 +46,7 @@ function newOption() {
 function newQuestion() {
   return {
     uid: nextUid++,
+    serverId: null,
     text: "",
     type: "single",
     weight: 1,
@@ -35,6 +55,7 @@ function newQuestion() {
     options: [newOption(), newOption()],
   };
 }
+
 function moveItem(array, from, to) {
   const [item] = array.splice(from, 1);
   array.splice(to, 0, item);
@@ -69,6 +90,7 @@ function changeType(q, type) {
 
 function renderOption(q, o, i, isTest) {
   const row = el("div", "opt-row");
+
   const handle = el("span", "drag-handle opt-handle", "⋮⋮");
   handle.title = "Перетащите, чтобы изменить порядок";
   row.appendChild(handle);
@@ -128,6 +150,7 @@ function renderQuestion(q, index) {
   title.appendChild(handle);
   title.appendChild(el("h3", "", "Вопрос " + (index + 1)));
   head.appendChild(title);
+
   const removeBtn = el("button", "danger btn-small", "Удалить вопрос");
   removeBtn.type = "button";
   removeBtn.addEventListener("click", () => {
@@ -197,21 +220,23 @@ function renderQuestion(q, index) {
     block.appendChild(
       el("p", "muted", isTest ? "Варианты ответа (отметьте правильные)" : "Варианты ответа")
     );
-        const list = el("div", "options-list");
+    const list = el("div", "options-list");
     q.options.forEach((o, i) => {
       list.appendChild(renderOption(q, o, i, isTest));
     });
-    Sortable.create(list, {
-      animation: 150,
-      handle: ".opt-handle",
-      onEnd: (evt) => {
-        if (evt.oldIndex === evt.newIndex) {
-          return;
-        }
-        moveItem(q.options, evt.oldIndex, evt.newIndex);
-        render();
-      },
-    });
+    if (!locked && typeof Sortable !== "undefined") {
+      Sortable.create(list, {
+        animation: 150,
+        handle: ".opt-handle",
+        onEnd: (evt) => {
+          if (evt.oldIndex === evt.newIndex) {
+            return;
+          }
+          moveItem(q.options, evt.oldIndex, evt.newIndex);
+          render();
+        },
+      });
+    }
     block.appendChild(list);
     if (q.options.length < MAX_OPTIONS) {
       const addOpt = el("button", "secondary btn-small add-option", "+ Вариант");
@@ -229,6 +254,7 @@ function renderQuestion(q, index) {
 
 function render() {
   questionsBox.replaceChildren();
+  dirty = true;
   if (questions.length === 0) {
     questionsBox.appendChild(el("p", "empty", "Вопросов пока нет. Добавьте первый."));
     return;
@@ -309,65 +335,188 @@ function buildPayload() {
   };
 }
 
-saveBtn.addEventListener("click", async () => {
+function sendJson(path, method, payload) {
+  return apiFetch(path, {
+    method: method,
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+}
+
+async function save() {
   message.textContent = "";
-  const built = buildPayload();
-  if (built.error) {
-    message.textContent = built.error;
-    return;
+  let requests;
+
+  if (locked) {
+    const title = titleInput.value.trim();
+    if (!title) {
+      message.textContent = "Введите название опроса";
+      return;
+    }
+    requests = [
+      () =>
+        sendJson("/surveys/" + editId, "PUT", {
+          title: title,
+          description: descInput.value.trim(),
+          is_test: loaded.is_test,
+          is_published: loaded.is_published,
+        }),
+      () =>
+        sendJson("/surveys/" + editId + "/questions/order", "PUT", {
+          question_ids: questions.map((q) => q.serverId),
+        }),
+    ];
+  } else {
+    const built = buildPayload();
+    if (built.error) {
+      message.textContent = built.error;
+      return;
+    }
+    if (editId === null) {
+      requests = [() => sendJson("/surveys", "POST", built.payload)];
+    } else {
+      requests = [() => sendJson("/surveys/" + editId + "/content", "PUT", built.payload)];
+    }
   }
 
   saveBtn.disabled = true;
   try {
-    const response = await apiFetch("/surveys", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(built.payload),
-    });
-    if (response.status === 401) {
-      goToLogin();
-      return;
+    for (const makeRequest of requests) {
+      const response = await makeRequest();
+      if (response.status === 401) {
+        goToLogin();
+        return;
+      }
+      if (!response.ok) {
+        const data = await response.json();
+        message.textContent = errorText(data);
+        saveBtn.disabled = false;
+        return;
+      }
     }
-    const data = await response.json();
-    if (!response.ok) {
-      message.textContent = errorText(data);
-      saveBtn.disabled = false;
-      return;
-    }
+    dirty = false;
     window.location.href = "cabinet.html";
   } catch (error) {
     message.textContent = "Не удалось связаться с сервером.";
     saveBtn.disabled = false;
   }
-});
+}
 
-document.getElementById("add-question").addEventListener("click", () => {
+function fillFromSurvey(data) {
+  loaded = data;
+  titleInput.value = data.title;
+  descInput.value = data.description;
+  testBox.checked = data.is_test;
+
+  for (const q of data.questions) {
+    questions.push({
+      uid: nextUid++,
+      serverId: q.id,
+      text: q.text,
+      type: q.type,
+      weight: q.weight,
+      is_required: q.is_required,
+      correct_text: q.correct_text || "",
+      options: q.options.map((o) => ({ text: o.text, is_correct: o.is_correct })),
+    });
+  }
+
+  locked = data.submissions_count > 0;
+  pageTitle.textContent = "Редактирование опроса";
+  pageSubtitle.textContent = "Опрос №" + data.id;
+  document.title = "Редактирование: " + data.title;
+
+  if (locked) {
+    banner.textContent =
+      "У этого опроса уже есть прохождения (" +
+      data.submissions_count +
+      "). Тексты, варианты и баллы менять нельзя, чтобы не исказить результаты. " +
+      "Можно изменить название, описание и порядок вопросов.";
+    banner.hidden = false;
+    fieldset.disabled = true;
+    testBox.disabled = true;
+    addQuestionBtn.disabled = true;
+  }
+}
+
+async function init() {
+  if (!getToken()) {
+    goToLogin();
+    return;
+  }
+  if (editId === null) {
+    questions.push(newQuestion());
+    render();
+    dirty = false;
+    return;
+  }
+  if (!Number.isInteger(editId) || editId <= 0) {
+    showFatal("Некорректная ссылка");
+    return;
+  }
+
+  try {
+    const response = await apiFetch("/surveys/" + editId);
+    if (response.status === 401) {
+      goToLogin();
+      return;
+    }
+    if (response.status === 404) {
+      showFatal("Опрос не найден");
+      return;
+    }
+    if (!response.ok) {
+      showFatal("Не удалось загрузить опрос");
+      return;
+    }
+    fillFromSurvey(await response.json());
+    render();
+    dirty = false;
+  } catch (error) {
+    showFatal("Не удалось связаться с сервером.");
+  }
+}
+
+if (typeof Sortable !== "undefined") {
+  Sortable.create(questionsBox, {
+    animation: 150,
+    handle: ".q-handle",
+    draggable: ".question",
+    onEnd: (evt) => {
+      if (evt.oldIndex === evt.newIndex) {
+        return;
+      }
+      moveItem(questions, evt.oldIndex, evt.newIndex);
+      render();
+    },
+  });
+} else {
+  console.warn("SortableJS не загрузился: перетаскивание недоступно");
+}
+
+addQuestionBtn.addEventListener("click", () => {
   questions.push(newQuestion());
   render();
 });
-
 testBox.addEventListener("change", render);
-
+saveBtn.addEventListener("click", save);
 document.getElementById("back").addEventListener("click", () => {
   window.location.href = "cabinet.html";
 });
 
-Sortable.create(questionsBox, {
-  animation: 150,
-  handle: ".q-handle",
-  draggable: ".question",
-  onEnd: (evt) => {
-    if (evt.oldIndex === evt.newIndex) {
-      return;
-    }
-    moveItem(questions, evt.oldIndex, evt.newIndex);
-    render();
-  },
+const mainBox = document.querySelector("main");
+mainBox.addEventListener("input", () => {
+  dirty = true;
+});
+mainBox.addEventListener("change", () => {
+  dirty = true;
 });
 
-if (!getToken()) {
-  goToLogin();
-} else {
-  questions.push(newQuestion());
-  render();
-}
+window.addEventListener("beforeunload", (event) => {
+  if (dirty) {
+    event.preventDefault();
+    event.returnValue = "";
+  }
+});
+
+init();

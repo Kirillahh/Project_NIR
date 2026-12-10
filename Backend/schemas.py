@@ -88,6 +88,7 @@ class SurveyOut(BaseModel):
 
 class SurveyDetailOut(SurveyOut):
     questions: list[QuestionOut]
+    submissions_count: int = 0
 
 class UserCreate(BaseModel):
     email: EmailStr
@@ -196,3 +197,5 @@ class SurveyStats(BaseModel):
     avg_percent: float
     questions: list[QuestionStat]   
 
+class QuestionOrder(BaseModel):
+    question_ids: list[int]

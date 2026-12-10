@@ -27,9 +27,33 @@ def get_own_survey(db: Session, survey_id: int, user: models.User) -> models.Sur
         raise HTTPException(status_code=404, detail="Опрос не найден")
     return survey
 
+def build_questions(items: list[schemas.QuestionCreate]) -> list[models.Question]:
+    result = []
+    for q_pos, q in enumerate(items, start=1):
+        question = models.Question(
+            text=q.text,
+            type=q.type,
+            weight=q.weight,
+            is_required=q.is_required,
+            correct_text=q.correct_text,
+            position=q_pos,
+        )
+        for o_pos, o in enumerate(q.options, start=1):
+            question.options.append(
+                models.Option(text=o.text, is_correct=o.is_correct, position=o_pos)
+            )
+        result.append(question)
+    return result
+
+
+def count_submissions(db: Session, survey_id: int) -> int:
+    return db.scalar(
+        select(func.count(models.Submission.id)).where(models.Submission.survey_id == survey_id)
+    )
+
 
 @app.get("/health")
-def health():
+def health(): 
     return {"status": "ok"}
 
 
@@ -85,21 +109,7 @@ def create_survey(
         description=data.description,
         is_test=data.is_test,
     )
-    for q_pos, q in enumerate(data.questions, start=1):
-        question = models.Question(
-            text=q.text,
-            type=q.type,
-            weight=q.weight,
-            is_required=q.is_required,
-            correct_text=q.correct_text,
-            position=q_pos,
-        )
-        for o_pos, o in enumerate(q.options, start=1):
-            question.options.append(
-                models.Option(text=o.text, is_correct=o.is_correct, position=o_pos)
-            )
-        survey.questions.append(question)
-
+    survey.questions = build_questions(data.questions)
     db.add(survey)
     db.commit()
     db.refresh(survey)
@@ -121,7 +131,10 @@ def get_survey(
     db: Session = Depends(get_db),
     user: models.User = Depends(get_current_user),
 ):
-    return get_own_survey(db, survey_id, user)
+    survey = get_own_survey(db, survey_id, user)
+    detail = schemas.SurveyDetailOut.model_validate(survey)
+    detail.submissions_count = count_submissions(db, survey.id)
+    return detail
 
 
 @app.put("/surveys/{survey_id}", response_model=schemas.SurveyOut)
@@ -356,3 +369,45 @@ def survey_stats(
         avg_percent=percent(avg_score, max_score) if avg_score is not None and max_score else 0.0,
         questions=questions_out,
     )
+
+@app.put("/surveys/{survey_id}/content", response_model=schemas.SurveyDetailOut)
+def replace_survey_content(
+    survey_id: int,
+    data: schemas.SurveyCreate,
+    db: Session = Depends(get_db),
+    user: models.User = Depends(get_current_user),
+):
+    survey = get_own_survey(db, survey_id, user)
+    if count_submissions(db, survey.id) > 0:
+        raise HTTPException(
+            status_code=409,
+            detail="У опроса уже есть прохождения: вопросы менять нельзя",
+        )
+    survey.title = data.title
+    survey.description = data.description
+    survey.is_test = data.is_test
+    survey.questions = build_questions(data.questions)
+    db.commit()
+    db.refresh(survey)
+    return survey
+
+
+@app.put("/surveys/{survey_id}/questions/order", response_model=schemas.SurveyDetailOut)
+def reorder_questions(
+    survey_id: int,
+    data: schemas.QuestionOrder,
+    db: Session = Depends(get_db),
+    user: models.User = Depends(get_current_user),
+):
+    survey = get_own_survey(db, survey_id, user)
+    by_id = {q.id: q for q in survey.questions}
+    if len(data.question_ids) != len(by_id) or set(data.question_ids) != set(by_id):
+        raise HTTPException(
+            status_code=422,
+            detail="Список должен содержать все вопросы опроса, каждый по одному разу",
+        )
+    for position, question_id in enumerate(data.question_ids, start=1):
+        by_id[question_id].position = position
+    db.commit()
+    db.refresh(survey)
+    return survey

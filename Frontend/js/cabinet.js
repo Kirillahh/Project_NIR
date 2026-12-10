@@ -119,7 +119,13 @@ function createSurveyItem(survey) {
   renameBtn.type = "button";
   renameBtn.addEventListener("click", () => renameSurvey(survey));
 
-  actions.append(publishBtn, renameBtn, deleteBtn);
+  const editBtn = el("button", "secondary", "Редактировать");
+  editBtn.type = "button";
+  editBtn.addEventListener("click", () => {
+    window.location.href = "builder.html?id=" + survey.id;
+  });
+
+  actions.append(publishBtn, renameBtn, editBtn, deleteBtn);
     if (survey.is_published) {
     const linkBtn = el("button", "secondary", "Копировать ссылку");
     linkBtn.type = "button";
