@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Статистика</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body class="top">
+  <main class="card wide">
+    <header class="topbar">
+      <div>
+        <h1 id="page-title">Загрузка…</h1>
+        <p id="page-subtitle" class="muted"></p>
+      </div>
+      <button id="back" type="button" class="secondary">← В кабинет</button>
+    </header>
+
+    <div id="content" hidden>
+      <section id="summary" class="summary"></section>
+      <p id="empty-note" class="empty" hidden>Пока никто не прошёл этот опрос.</p>
+
+      <div id="details" hidden>
+        <section id="chart-section" hidden>
+          <h2 class="section-title">Распределение результатов</h2>
+          <div class="chart-box"><canvas id="chart"></canvas></div>
+        </section>
+
+        <h2 class="section-title">По вопросам</h2>
+        <section id="question-stats" class="stat-grid"></section>
+
+        <h2 class="section-title">Прохождения</h2>
+            <button id="download-csv" type="button" class="secondary btn-small" style="margin-bottom: 0.75rem;">Скачать результаты (CSV)</button>
+        <section id="submissions"></section>
+      </div>
+    </div>
+  </main>
+
+  <script src="js/api.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="js/stats.js"></script>
+</body>
+</html>

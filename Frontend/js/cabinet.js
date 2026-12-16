@@ -132,8 +132,16 @@ function createSurveyItem(survey) {
     linkBtn.addEventListener("click", () => copyLink(survey, linkBtn));
     actions.appendChild(linkBtn);
   }
+    const statsBtn = el("button", "secondary", "Статистика");
+  statsBtn.type = "button";
+  statsBtn.addEventListener("click", () => {
+    window.location.href = "stats.html?id=" + survey.id;
+  });
+
+  actions.append(publishBtn, renameBtn, editBtn, statsBtn, deleteBtn);
   item.appendChild(actions);
   return item;
+  
 }
 
 async function togglePublish(survey) {
